@@ -1,0 +1,14 @@
+## .gitignore for .NET C# Projects
+bin/
+obj/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/

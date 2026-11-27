@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PostalTracking.Api/PostalTracking.Api.csproj" />
+    <Project Path="src/PostalTracking.Core/PostalTracking.Core.csproj" />
+    <Project Path="src/PostalTracking.Infrastructure/PostalTracking.Infrastructure.csproj" />
+    <Project Path="src/PostalTracking.NotificationService/PostalTracking.NotificationService.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PostalTracking.Tests/PostalTracking.Tests.csproj" />
+  </Folder>
+</Solution>
