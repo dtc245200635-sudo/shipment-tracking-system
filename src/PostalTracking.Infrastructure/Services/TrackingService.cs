@@ -6,7 +6,6 @@ using PostalTracking.Core.Events;
 using PostalTracking.Core.Interfaces;
 using PostalTracking.Core.Models;
 using PostalTracking.Infrastructure.Data;
-using PostalTracking.Infrastructure.Messaging;
 
 namespace PostalTracking.Infrastructure.Services;
 
@@ -15,27 +14,23 @@ public class TrackingService : ITrackingService
     private readonly TrackingDbContext _dbContext;
     private readonly ITrackingCodeGenerator _codeGenerator;
     private readonly IMessagePublisher _messagePublisher;
-    private readonly InMemoryEventChannel _eventChannel;
     private readonly ILogger<TrackingService> _logger;
 
     public TrackingService(
         TrackingDbContext dbContext,
         ITrackingCodeGenerator codeGenerator,
         IMessagePublisher messagePublisher,
-        InMemoryEventChannel eventChannel,
         ILogger<TrackingService> logger)
     {
         _dbContext = dbContext;
         _codeGenerator = codeGenerator;
         _messagePublisher = messagePublisher;
-        _eventChannel = eventChannel;
         _logger = logger;
     }
 
     public async Task<ShipmentResponse> CreateShipmentAsync(CreateShipmentRequest request, CancellationToken cancellationToken = default)
     {
         string trackingCode;
-        // Ensure uniqueness
         do
         {
             trackingCode = _codeGenerator.GenerateCode();
@@ -74,7 +69,6 @@ public class TrackingService : ITrackingService
         _logger.LogInformation("Created shipment {TrackingCode} with initial status {Status} at {Location}",
             trackingCode, shipment.CurrentStatus, shipment.CurrentLocation);
 
-        // Publish Event
         var statusEvent = new ShipmentStatusChangedEvent
         {
             TrackingCode = trackingCode,
@@ -89,7 +83,6 @@ public class TrackingService : ITrackingService
         };
 
         await _messagePublisher.PublishAsync("shipment.status.changed", statusEvent, cancellationToken);
-        await _eventChannel.PublishAsync(statusEvent, cancellationToken);
 
         return MapToShipmentResponse(shipment);
     }
@@ -137,7 +130,6 @@ public class TrackingService : ITrackingService
         _logger.LogInformation("Updated shipment {TrackingCode}: {Prev} -> {Current} at {Location}",
             shipment.TrackingCode, prevStatus, shipment.CurrentStatus, shipment.CurrentLocation);
 
-        // Publish event to RabbitMQ & internal channel
         var statusEvent = new ShipmentStatusChangedEvent
         {
             TrackingCode = shipment.TrackingCode,
@@ -152,7 +144,6 @@ public class TrackingService : ITrackingService
         };
 
         await _messagePublisher.PublishAsync("shipment.status.changed", statusEvent, cancellationToken);
-        await _eventChannel.PublishAsync(statusEvent, cancellationToken);
 
         return MapToShipmentResponse(shipment);
     }
